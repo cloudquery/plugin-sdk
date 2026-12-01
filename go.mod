@@ -1,6 +1,6 @@
 module github.com/cloudquery/plugin-sdk/v4
 
-go 1.27.2
+go 1.27.4
 
 require (
 	github.com/apache/arrow-go/v18 v18.9.0
