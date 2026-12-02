@@ -21,7 +21,7 @@ jobs:
       # This posts the status to the PR/commit
       - uses: haya14busa/action-workflow_run-status@967ed83efa565c257675ed70cfe5231f062ddd94 # v1
       - name: Download benchmarks
-        uses: dawidd6/action-download-artifact@eab87c9830c39eff17e5a6eadb20bfb4bc880477 # v27
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           # This is the run that triggered this workflow
           run_id: ${{ github.event.workflow_run.id }}
