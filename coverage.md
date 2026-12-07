@@ -602,7 +602,7 @@
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:250: | Collapsed | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:260: | take | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:269: | end | 100.0% |
-| github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:282: | sendMessages | 60.0% |
+| github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:282: | sendMessages | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:292: | dropMessages | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:310: | holdState | 93.8% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/checkpoint.go:356: | record | 90.9% |
@@ -639,7 +639,7 @@
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:181: | NewScheduler | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:220: | SyncAll | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:235: | Sync | 87.5% |
-| github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:317: | processResources | 93.3% |
+| github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:317: | processResources | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:350: | logTablesMetrics | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:359: | maxDepth | 100.0% |
 | github.com/cloudquery/plugin-sdk/v4/scheduler/scheduler.go:373: | shardTableClients | 100.0% |
@@ -1023,4 +1023,4 @@
 | github.com/cloudquery/plugin-sdk/v4/writers/ticker.go:32: | Stop | 0.0% |
 | github.com/cloudquery/plugin-sdk/v4/writers/ticker.go:34: | Reset | 0.0% |
 | github.com/cloudquery/plugin-sdk/v4/writers/ticker.go:36: | Chan | 0.0% |
-| total: | (statements) | 61.3% |
+| total: | (statements) | 61.4% |
