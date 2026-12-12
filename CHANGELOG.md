@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.100.3](https://github.com/cloudquery/plugin-sdk/compare/v4.100.2...v4.100.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** Update aws-sdk-go-v2 monorepo ([#2691](https://github.com/cloudquery/plugin-sdk/issues/2691)) ([32f1574](https://github.com/cloudquery/plugin-sdk/commit/32f1574e272b27449673814e9153b9f37b0fd558))
+* **deps:** Update aws-sdk-go-v2 monorepo ([#2693](https://github.com/cloudquery/plugin-sdk/issues/2693)) ([bee04df](https://github.com/cloudquery/plugin-sdk/commit/bee04dfefdfd75eb44bc1e9de16e376f012b4583))
+* **deps:** Update github.com/cloudquery/jsonschema digest to 3835a01 ([#2681](https://github.com/cloudquery/plugin-sdk/issues/2681)) ([d2411fe](https://github.com/cloudquery/plugin-sdk/commit/d2411fe8535faa137a705f76b1d6af6caccf2a38))
+* **deps:** Update go module directive to v1.27.4 ([#2686](https://github.com/cloudquery/plugin-sdk/issues/2686)) ([d5b2236](https://github.com/cloudquery/plugin-sdk/commit/d5b22369f0846dd0a9234d29f28e98bc451bb886))
+* **deps:** Update module github.com/aws/aws-sdk-go-v2/config to v1.33.21 ([#2683](https://github.com/cloudquery/plugin-sdk/issues/2683)) ([f71ee01](https://github.com/cloudquery/plugin-sdk/commit/f71ee0141106d5820bd4a7c9fcb940d1faf8dd58))
+* **deps:** Update module github.com/cloudquery/cloudquery-api-go to v1.14.14 ([#2690](https://github.com/cloudquery/plugin-sdk/issues/2690)) ([2a2a1f3](https://github.com/cloudquery/plugin-sdk/commit/2a2a1f3f6f2e688a499674994da3be4b008b1f8c))
+* **deps:** Update module github.com/cloudquery/plugin-pb-go to v1.29.2 ([#2676](https://github.com/cloudquery/plugin-sdk/issues/2676)) ([8e483a8](https://github.com/cloudquery/plugin-sdk/commit/8e483a8423935b5ea9f30fbf60e7ab7c2c6e6435))
+* **deps:** Update module golang.org/x/oauth2 to v0.38.0 ([#2687](https://github.com/cloudquery/plugin-sdk/issues/2687)) ([6f10eb3](https://github.com/cloudquery/plugin-sdk/commit/6f10eb367a2e87acd5ef058dc41181bedf8116ce))
+* **deps:** Update module golang.org/x/text to v0.44.0 ([#2688](https://github.com/cloudquery/plugin-sdk/issues/2688)) ([f26dfa4](https://github.com/cloudquery/plugin-sdk/commit/f26dfa47a8d10fb7252240bfff67bcf45cfbc5d6))
+
 ## [4.100.2](https://github.com/cloudquery/plugin-sdk/compare/v4.100.1...v4.100.2) (2026-11-24)
 
 
