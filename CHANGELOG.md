@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.100.4](https://github.com/cloudquery/plugin-sdk/compare/v4.100.3...v4.100.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** Update aws-sdk-go-v2 monorepo ([#2696](https://github.com/cloudquery/plugin-sdk/issues/2696)) ([a315cc0](https://github.com/cloudquery/plugin-sdk/commit/a315cc02aaaada5d3d558802e856ff59fc88df3c))
+* **deps:** Update aws-sdk-go-v2 monorepo ([#2700](https://github.com/cloudquery/plugin-sdk/issues/2700)) ([8da91e2](https://github.com/cloudquery/plugin-sdk/commit/8da91e2feaa909a40de3627e49f83c1aa2b752fe))
+* **deps:** Update module google.golang.org/grpc to v1.86.0 ([#2697](https://github.com/cloudquery/plugin-sdk/issues/2697)) ([2c4e006](https://github.com/cloudquery/plugin-sdk/commit/2c4e00658b818e82d8321a6140fb7f71e30b7b37))
+
 ## [4.100.3](https://github.com/cloudquery/plugin-sdk/compare/v4.100.2...v4.100.3) (2026-12-14)
 
 
