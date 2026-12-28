@@ -7,8 +7,10 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -735,6 +737,129 @@ func TestUsageService_RetryOnRetryableErrorExhaustRetries(t *testing.T) {
 
 	err = usageClient.Close()
 	require.Error(t, err)
+}
+
+func TestUsageService_ResendsUnacknowledgedReportUnchanged(t *testing.T) {
+	cases := []struct {
+		name          string
+		flushInterval time.Duration
+		failedSends   int
+	}{
+		{name: "acknowledged after several flushes", flushInterval: 5 * time.Millisecond, failedSends: 3},
+		{name: "acknowledged on close", flushInterval: 200 * time.Millisecond, failedSends: 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newUnacknowledgingServer(t)
+			usageClient := newClient(t, s.apiClient(t),
+				WithBatchLimit(math.MaxUint32),
+				WithMinTimeBetweenFlushes(0),
+				WithMaxTimeBetweenFlushes(tc.flushInterval),
+			)
+
+			require.NoError(t, usageClient.IncreaseForTable("table1", 10))
+			s.waitForRequests(t, 1)
+			require.NoError(t, usageClient.IncreaseForTable("table1", 3))
+			require.NoError(t, usageClient.IncreaseForTable("table2", 5))
+			s.waitForRequests(t, tc.failedSends)
+
+			s.acknowledge.Store(true)
+			require.NoError(t, usageClient.Close())
+
+			reports := s.uniqueReports(t)
+			require.Len(t, reports, 2)
+			assert.Equal(t, 10, reports[0].Rows)
+			assert.Equal(t, []cqapi.UsageIncreaseTablesInner{{Name: "table1", Rows: 10}}, *reports[0].Tables)
+			assert.Equal(t, 8, reports[1].Rows)
+			assert.ElementsMatch(t, []cqapi.UsageIncreaseTablesInner{{Name: "table1", Rows: 3}, {Name: "table2", Rows: 5}}, *reports[1].Tables)
+			assert.Zero(t, usageClient.unreportedRows())
+		})
+	}
+}
+
+func TestUsageService_CloseFailsWhenReportStaysUnacknowledged(t *testing.T) {
+	s := newUnacknowledgingServer(t)
+	usageClient := newClient(t, s.apiClient(t),
+		WithBatchLimit(math.MaxUint32),
+		WithMinTimeBetweenFlushes(0),
+		WithMaxTimeBetweenFlushes(5*time.Millisecond),
+	)
+
+	require.NoError(t, usageClient.Increase(10))
+	s.waitForRequests(t, 1)
+	require.NoError(t, usageClient.Increase(5))
+
+	require.Error(t, usageClient.Close())
+
+	reports := s.uniqueReports(t)
+	require.Len(t, reports, 1)
+	assert.Equal(t, 10, reports[0].Rows)
+}
+
+type unacknowledgingServer struct {
+	*httptest.Server
+	acknowledge atomic.Bool
+
+	mu       sync.Mutex
+	requests []cqapi.IncreaseTeamPluginUsageJSONRequestBody
+}
+
+func newUnacknowledgingServer(t *testing.T) *unacknowledgingServer {
+	s := &unacknowledgingServer{}
+	s.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req cqapi.IncreaseTeamPluginUsageJSONRequestBody
+		if !assert.NoError(t, json.NewDecoder(r.Body).Decode(&req)) {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.requests = append(s.requests, req)
+		if s.acknowledge.Load() {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(s.Close)
+	return s
+}
+
+func (s *unacknowledgingServer) apiClient(t *testing.T) *cqapi.ClientWithResponses {
+	t.Helper()
+	apiClient, err := cqapi.NewClientWithResponses(s.URL, cqapi.WithHTTPClient(s.Client()))
+	require.NoError(t, err)
+	return apiClient
+}
+
+func (s *unacknowledgingServer) waitForRequests(t *testing.T, count int) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return len(s.requests) >= count
+	}, 10*time.Second, time.Millisecond)
+}
+
+func (s *unacknowledgingServer) uniqueReports(t *testing.T) []cqapi.IncreaseTeamPluginUsageJSONRequestBody {
+	t.Helper()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var reports []cqapi.IncreaseTeamPluginUsageJSONRequestBody
+	for _, req := range s.requests {
+		i := slices.IndexFunc(reports, func(report cqapi.IncreaseTeamPluginUsageJSONRequestBody) bool {
+			return report.RequestId == req.RequestId
+		})
+		if i == -1 {
+			reports = append(reports, req)
+			continue
+		}
+		assert.Equal(t, reports[i], req, "a report must not change when it is sent again")
+	}
+	return reports
 }
 
 func newClient(t *testing.T, apiClient *cqapi.ClientWithResponses, ops ...UsageClientOptions) *BatchUpdater {
