@@ -58,6 +58,7 @@ func (s *JSON) String() string {
 
 func (s *JSON) Set(val any) error {
 	if val == nil {
+		s.Valid = false
 		return nil
 	}
 
@@ -72,6 +73,7 @@ func (s *JSON) Set(val any) error {
 	switch value := val.(type) {
 	case string:
 		if value == "" {
+			s.Valid = false
 			return nil
 		}
 		if !json.Valid([]byte(value)) {
@@ -80,14 +82,17 @@ func (s *JSON) Set(val any) error {
 		s.Value = []byte(value)
 	case *string:
 		if value == nil {
+			s.Valid = false
 			return nil
 		}
 		return s.Set(*value)
 	case []byte:
 		if value == nil {
+			s.Valid = false
 			return nil
 		}
 		if string(value) == "" {
+			s.Valid = false
 			return nil
 		}
 

@@ -46,6 +46,7 @@ func (s *UUID) Get() any {
 
 func (s *UUID) Set(src any) error {
 	if src == nil {
+		s.Valid = false
 		return nil
 	}
 

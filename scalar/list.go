@@ -86,6 +86,7 @@ func (s *List) Set(val any) error {
 	}
 
 	if !reflectedValue.IsValid() || reflectedValue.IsZero() {
+		s.Valid = false
 		return nil
 	}
 

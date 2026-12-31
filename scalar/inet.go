@@ -47,6 +47,7 @@ func (s *Inet) Get() any {
 
 func (s *Inet) Set(val any) error {
 	if val == nil {
+		s.Valid = false
 		return nil
 	}
 
@@ -63,6 +64,7 @@ func (s *Inet) Set(val any) error {
 		s.Value = &value
 	case net.IP:
 		if len(value) == 0 {
+			s.Valid = false
 			return nil
 		}
 		bitCount := len(value) * 8
