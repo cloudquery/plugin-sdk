@@ -171,6 +171,12 @@ var (
 	_ UsageClient = (*NoOpUsageClient)(nil)
 )
 
+type usageReport struct {
+	requestID uuid.UUID
+	rows      uint32
+	tables    []cqapi.UsageIncreaseTablesInner
+}
+
 type BatchUpdater struct {
 	logger      zerolog.Logger
 	url         string
@@ -196,6 +202,7 @@ type BatchUpdater struct {
 	flushDuration       *time.Ticker
 	rows                uint32
 	tables              map[string]uint32
+	unacknowledged      *usageReport
 	lastUpdateTime      time.Time
 	triggerUpdate       chan struct{}
 	done                chan struct{}
@@ -438,6 +445,12 @@ func (u *BatchUpdater) Close() error {
 	return <-u.closeError
 }
 
+func (u *BatchUpdater) unreportedRows() uint32 {
+	u.Lock()
+	defer u.Unlock()
+	return u.rows
+}
+
 func (u *BatchUpdater) getTableUsage() (usage []cqapi.UsageIncreaseTablesInner, total uint32) {
 	u.Lock()
 	defer u.Unlock()
@@ -503,18 +516,14 @@ func (u *BatchUpdater) backgroundUpdater() {
 					continue
 				}
 
-				tables, totals := u.getTableUsage()
-
-				if totals < u.batchLimit {
+				if u.unreportedRows() < u.batchLimit {
 					// Not enough rows to update
 					continue
 				}
 
-				if err := u.updateUsageWithRetryAndBackoff(ctx, totals, tables); err != nil {
+				if err := u.sendNextReport(ctx); err != nil {
 					u.logger.Warn().Err(err).Msg("failed to update usage")
-					continue
 				}
-				u.subtractTableUsage(tables, totals)
 
 			case <-u.flushDuration.C:
 				// If we are using AWS Marketplace, we should only report the usage at the end of the sync
@@ -526,42 +535,64 @@ func (u *BatchUpdater) backgroundUpdater() {
 					continue
 				}
 
-				tables, totals := u.getTableUsage()
-
-				if totals == 0 {
+				if u.unreportedRows() == 0 {
 					continue
 				}
 
-				if err := u.updateUsageWithRetryAndBackoff(ctx, totals, tables); err != nil {
+				if err := u.sendNextReport(ctx); err != nil {
 					u.logger.Warn().Err(err).Msg("failed to update usage")
-					continue
 				}
-				u.subtractTableUsage(tables, totals)
 
 			case <-u.done:
-				tables, totals := u.getTableUsage()
-				if totals != 0 {
-					u.dataOnClose = true
-					// To allow us to round up the total in the last batch we need to save the original total
-					// to use in the last subtractTableUsage
-					originalTotals := totals
-
-					// If we are using AWS Marketplace, we need to round up to the nearest 1000
-					if u.awsMarketplaceClient != nil {
-						totals = roundUp(totals, 1000)
-					}
-					if err := u.updateUsageWithRetryAndBackoff(ctx, totals, tables); err != nil {
-						u.closeError <- err
-						return
-					}
-					u.subtractTableUsage(tables, originalTotals)
-				}
-				u.closeError <- nil
+				u.closeError <- u.flushOnClose(ctx)
 				return
 			}
 		}
 	}()
 	<-started
+}
+
+func (u *BatchUpdater) flushOnClose(ctx context.Context) error {
+	if u.awsMarketplaceClient != nil {
+		return u.flushMarketplaceUsage(ctx)
+	}
+
+	for u.unreportedRows() != 0 {
+		u.dataOnClose = true
+		if err := u.sendNextReport(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (u *BatchUpdater) flushMarketplaceUsage(ctx context.Context) error {
+	tables, totals := u.getTableUsage()
+	if totals == 0 {
+		return nil
+	}
+
+	u.dataOnClose = true
+	billableTotals := roundUp(totals, 1000)
+	if err := u.updateMarketplaceUsage(ctx, billableTotals); err != nil {
+		return err
+	}
+	u.subtractTableUsage(tables, totals)
+	return nil
+}
+
+func (u *BatchUpdater) sendNextReport(ctx context.Context) error {
+	if u.unacknowledged == nil {
+		tables, rows := u.getTableUsage()
+		u.unacknowledged = &usageReport{requestID: uuid.New(), rows: rows, tables: tables}
+	}
+
+	if err := u.updateUsageWithRetryAndBackoff(ctx, *u.unacknowledged); err != nil {
+		return err
+	}
+	u.subtractTableUsage(u.unacknowledged.tables, u.unacknowledged.rows)
+	u.unacknowledged = nil
+	return nil
 }
 
 func (u *BatchUpdater) reportUsageToAWSMarketplace(ctx context.Context, rows uint32) error {
@@ -625,30 +656,25 @@ func (u *BatchUpdater) updateMarketplaceUsage(ctx context.Context, rows uint32) 
 	return fmt.Errorf("failed to update usage: max retries exceeded: %w", lastErr)
 }
 
-func (u *BatchUpdater) updateUsageWithRetryAndBackoff(ctx context.Context, rows uint32, tables []cqapi.UsageIncreaseTablesInner) error {
-	// If the AWS Marketplace client is set, use it to track usage
-	if u.awsMarketplaceClient != nil {
-		return u.updateMarketplaceUsage(ctx, rows)
-	}
-
-	u.logger.Debug().Str("url", u.url).Uint32("rows", rows).Msg("updating usage")
+func (u *BatchUpdater) updateUsageWithRetryAndBackoff(ctx context.Context, report usageReport) error {
+	u.logger.Debug().Str("url", u.url).Uint32("rows", report.rows).Msg("updating usage")
 	payload := cqapi.IncreaseTeamPluginUsageJSONRequestBody{
-		RequestId:  uuid.New(),
+		RequestId:  report.requestID,
 		PluginTeam: u.pluginMeta.Team,
 		PluginKind: u.pluginMeta.Kind,
 		PluginName: u.pluginMeta.Name,
-		Rows:       int(rows),
+		Rows:       int(report.rows),
 	}
 	if len(u.installationID) > 0 {
 		payload.InstallationID = &u.installationID
 	}
-	if len(tables) > 0 {
-		payload.Tables = &tables
+	if len(report.tables) > 0 {
+		payload.Tables = &report.tables
 	}
 
 	resp, err := u.apiClient.IncreaseTeamPluginUsageWithResponse(ctx, u.teamName, payload)
 	if err == nil && resp.StatusCode() >= 200 && resp.StatusCode() < 300 {
-		u.logger.Debug().Str("url", u.url).Int("status_code", resp.StatusCode()).Uint32("rows", rows).Msg("usage updated")
+		u.logger.Debug().Str("url", u.url).Int("status_code", resp.StatusCode()).Uint32("rows", report.rows).Msg("usage updated")
 		u.lastUpdateTime = u.timeFunc().UTC()
 		if resp.HTTPResponse != nil {
 			u.updateConfigurationFromHeaders(resp.HTTPResponse.Header)
