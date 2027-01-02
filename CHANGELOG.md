@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.100.5](https://github.com/cloudquery/plugin-sdk/compare/v4.100.4...v4.100.5) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** Update aws-sdk-go-v2 monorepo ([#2718](https://github.com/cloudquery/plugin-sdk/issues/2718)) ([5b6e896](https://github.com/cloudquery/plugin-sdk/commit/5b6e896828b8ee7e8e91eb1ef61b71bdf86a7c4a))
+* **deps:** Update golang.org/x/exp digest to b60be12 ([#2711](https://github.com/cloudquery/plugin-sdk/issues/2711)) ([30b3b2f](https://github.com/cloudquery/plugin-sdk/commit/30b3b2fbdfa5e384850de31ee3b1cfcbb6de33ed))
+* **deps:** Update module github.com/getsentry/sentry-go to v0.50.1 ([#2713](https://github.com/cloudquery/plugin-sdk/issues/2713)) ([9a559e6](https://github.com/cloudquery/plugin-sdk/commit/9a559e64c48d300d904d2df4621cf2bae91acf4c))
+* **deps:** Update module golang.org/x/text to v0.45.0 ([#2715](https://github.com/cloudquery/plugin-sdk/issues/2715)) ([cb8c3c4](https://github.com/cloudquery/plugin-sdk/commit/cb8c3c4e1b4a8e21cb4d8778bc3a2b2f85ef49e2))
+
 ## [4.100.4](https://github.com/cloudquery/plugin-sdk/compare/v4.100.3...v4.100.4) (2026-12-31)
 
 
